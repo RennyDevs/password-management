@@ -62,10 +62,13 @@ export default function VirtualList<T>({
     }
   }, []);
 
-  // Which rows to render
-  const startIndex = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
-  const visibleCount = Math.ceil(containerHeight / rowHeight);
-  const endIndex = Math.min(items.length, startIndex + visibleCount + overscan * 2);
+  // Which rows to render.
+  const startIndex =
+    items.length === 0
+      ? 0
+      : Math.max(0, Math.min(Math.floor(scrollTop / rowHeight) - overscan, items.length - 1));
+  const visibleCount = Math.max(1, Math.ceil(containerHeight / rowHeight));
+  const endIndex = Math.min(items.length, Math.max(startIndex + 1, startIndex + visibleCount + overscan * 2));
 
   const visibleItems: ReactNode[] = [];
   for (let i = startIndex; i < endIndex; i++) {
@@ -96,7 +99,7 @@ export default function VirtualList<T>({
         className={innerClassName}
         style={{ position: 'relative', height: totalHeight, width: '100%' }}
       >
-        {containerHeight > 0 && visibleItems}
+        {visibleItems}
       </div>
     </div>
   );
