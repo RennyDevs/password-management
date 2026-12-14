@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { logger } from '../lib/utils/logger';
 import RecordList from '../components/RecordList';
@@ -32,6 +32,12 @@ export default function Home() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTags, setFilterTags] = useState<string[]>([]);
+
+  // Se difiere el valor de búsqueda usado para filtrar: el <input> sigue
+  // controlado por searchQuery (responsivo al escribir en móvil sin que el
+  // teclado se cierre), mientras que la lista se renderiza con el valor
+  // diferido, evitando re-renders en cada tecla.
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   // ---- Master-password prompt state ----
 
@@ -168,13 +174,13 @@ export default function Home() {
   // Derived: all unique tags from records
   const allTags = [...new Set(records.flatMap((r) => r.tags ?? []))].sort();
 
-  // Derived: filtered records
+  // Derived: filtered records (uses the deferred query so typing stays smooth)
   const filteredRecords = records.filter((r) => {
     // Title search (case-insensitive)
-    const query = searchQuery.trim().toLowerCase();
+    const query = deferredSearchQuery.trim().toLowerCase();
     if (query && !r.title.toLowerCase().includes(query)) return false;
     // Tag filter (AND: record must have all selected tags)
-    if (filterTags.length > 0 && !filterTags.every((t) => (r.tags ?? []).includes(t))) return false;
+    if (filterTags.length > 0 && !filterTags.every((tag) => (r.tags ?? []).includes(tag))) return false;
     return true;
   });
 
