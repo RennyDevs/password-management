@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef, useId, type ReactNode } from 'react';
+import { useEffect, useCallback, useRef, useId, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
 
 /**
  * Primitivo de diálogo basado en el elemento nativo `<dialog>`.
@@ -72,7 +72,7 @@ export default function Dialog({
 
   // Light-dismiss fallback: clic fuera del rectángulo del diálogo
   const handleBackdropClick = useCallback(
-    (e: MouseEvent) => {
+    (e: ReactMouseEvent<HTMLDialogElement>) => {
       const dialog = dialogRef.current;
       if (!dialog) return;
       const rect = dialog.getBoundingClientRect();

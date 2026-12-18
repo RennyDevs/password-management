@@ -32,12 +32,13 @@ export function getSupabaseClient(): SupabaseClient {
 
 export async function fetchRecords(userId: string): Promise<RecordListItem[]> {
   const { data, error } = await withRetry(
-    () =>
-      getSupabaseClient()
+    async () => {
+      return await getSupabaseClient()
         .from('records')
         .select('id, title, tags, created_at, updated_at')
         .eq('user_id', userId)
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false });
+    },
     { shouldRetry: isSupabaseRetryable },
   );
 
@@ -53,12 +54,13 @@ export async function fetchRecords(userId: string): Promise<RecordListItem[]> {
 
 export async function fetchFullRecord(recordId: string): Promise<Record | null> {
   const { data, error } = await withRetry(
-    () =>
-      getSupabaseClient()
+    async () => {
+      return await getSupabaseClient()
         .from('records')
         .select('*')
         .eq('id', recordId)
-        .single(),
+        .single();
+    },
     { shouldRetry: isSupabaseRetryable },
   );
 
@@ -83,10 +85,11 @@ export async function upsertRecord(
   }
 
   const { error } = await withRetry(
-    () =>
-      getSupabaseClient()
+    async () => {
+      return await getSupabaseClient()
         .from('records')
-        .upsert(payload, { onConflict: 'id' }),
+        .upsert(payload, { onConflict: 'id' });
+    },
     { shouldRetry: isSupabaseRetryable },
   );
 
@@ -95,11 +98,12 @@ export async function upsertRecord(
 
 export async function deleteRecord(id: string): Promise<void> {
   const { error } = await withRetry(
-    () =>
-      getSupabaseClient()
+    async () => {
+      return await getSupabaseClient()
         .from('records')
         .delete()
-        .eq('id', id),
+        .eq('id', id);
+    },
     { shouldRetry: isSupabaseRetryable },
   );
 
