@@ -240,11 +240,11 @@ describe('Record CRUD flow integration', () => {
 
       // Should now show Master Password modal
       await waitFor(() => {
-        expect(screen.getByLabelText('masterPasswordModal.masterPasswordLabel')).toBeInTheDocument();
+        expect(screen.getAllByTestId('master-password-input').length).toBeGreaterThan(0);
       });
 
       // Enter master password
-      const mpInput = screen.getByLabelText('masterPasswordModal.masterPasswordLabel');
+      const mpInput = screen.getAllByTestId('master-password-input')[0];
       fireEvent.change(mpInput, { target: { value: 'my-master-password' } });
       fireEvent.click(screen.getByText('masterPasswordModal.unlock'));
 

@@ -106,6 +106,37 @@
   }
 }
 
+/* ── Dialog nativo (Modern Web Guidance) ── */
+/* Las clases de layout solo se aplican cuando el diálogo está abierto */
+dialog[open] {
+  @apply fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 max-h-full w-full max-w-[calc(100vw-1rem)];
+}
+
+/* Evitar que el scroll del diálogo encadene con el de la página */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  @apply bg-black/60 backdrop-blur-sm;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* ── Animaciones ── */
+/* Respetar prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-scale-in,
+  .animate-slide-in-right,
+  .animate-pulse,
+  .animate-spin,
+  .skeleton {
+    animation: none !important;
+  }
+}
+
 @layer utilities {
   .animate-fade-in {
     animation: fadeIn 0.2s ease-out;

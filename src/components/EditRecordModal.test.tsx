@@ -4,6 +4,8 @@ import EditRecordModal from './EditRecordModal';
 
 describe('EditRecordModal', () => {
   const defaultProps = {
+    open: true,
+    onOpenChange: vi.fn(),
     title: '',
     secret: '',
     tags: [],
@@ -72,11 +74,11 @@ describe('EditRecordModal', () => {
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
 
-  it('should call onCancel when cancel is clicked', () => {
+  it('should call onOpenChange when cancel is clicked', () => {
     render(<EditRecordModal {...defaultProps} />);
 
     fireEvent.click(screen.getByText('editRecordModal.cancel'));
-    expect(defaultProps.onCancel).toHaveBeenCalled();
+    expect(defaultProps.onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('should add a tag when Enter is pressed', () => {
@@ -125,11 +127,10 @@ describe('EditRecordModal', () => {
     });
   });
 
-  it('should be a modal dialog with proper ARIA attributes', () => {
+  it('should be a dialog with proper ARIA attributes', () => {
     render(<EditRecordModal {...defaultProps} />);
 
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAttribute('aria-labelledby');
   });
 

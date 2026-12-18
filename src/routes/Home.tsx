@@ -20,9 +20,9 @@ export default function Home() {
   const { decryptRecord } = useDecryptRecord();
   const { toasts, addToast, dismissToast } = useToast();
 
-  // ---- Edit modal state ----
-
-  const [editModalOpen, setEditModalOpen] = useState(false);
+  // ---- Edit modal state (only one modal at a time to avoid nested <dialog> conflicts) ----
+  const [activeModal, setActiveModal] = useState<'edit' | 'password' | null>(null);
+  const [modalKey, setModalKey] = useState(0);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editSecret, setEditSecret] = useState('');
@@ -41,7 +41,6 @@ export default function Home() {
 
   // ---- Master-password prompt state ----
 
-  const [passwordPromptOpen, setPasswordPromptOpen] = useState(false);
   const [passwordPurpose, setPasswordPurpose] = useState<'save' | 'edit'>('save');
 
   // Pending-save payload (only set when purpose === 'save')
@@ -55,7 +54,8 @@ export default function Home() {
     setEditTitle('');
     setEditSecret('');
     setEditTags([]);
-    setEditModalOpen(true);
+    setModalKey((k) => k + 1);
+    setActiveModal('edit');
   }, []);
 
   // Request decryption for an edit
@@ -63,17 +63,30 @@ export default function Home() {
     setEditingRecordId(recordId);
     setPendingSave(null);
     setPasswordPurpose('edit');
-    setEditModalOpen(false); // will open after decrypt
-    setPasswordPromptOpen(true);
+    setModalKey((k) => k + 1);
+    setActiveModal('password');
   }, []);
 
   // Save from modal → open master-password prompt
   const handleSaveRecord = useCallback(async (title: string, secret: string, tags: string[]): Promise<void> => {
     setPendingSave({ title, secret, tags });
-    setEditModalOpen(false);
     setPasswordPurpose('save');
-    setPasswordPromptOpen(true);
+    setModalKey((k) => k + 1);
+    setActiveModal('password');
   }, []);
+
+  const handleEditCancel = () => {
+    setModalKey((k) => k + 1);
+    setActiveModal(null);
+    setEditingRecordId(null);
+  };
+
+  const handlePasswordCancel = () => {
+    setModalKey((k) => k + 1);
+    setActiveModal(null);
+    setPendingSave(null);
+    setEditingRecordId(null);
+  };
 
   // ---- Master-password handlers ----
 
@@ -109,7 +122,8 @@ export default function Home() {
           'success',
         );
 
-        setPasswordPromptOpen(false);
+        setModalKey((k) => k + 1);
+        setActiveModal(null);
         setPendingSave(null);
         setEditingRecordId(null);
         return true;
@@ -117,7 +131,7 @@ export default function Home() {
         // Network / Supabase errors are technical, not password-related
         logger.error('handlePasswordForSave failed', err);
         addToast(t('home.failedSaveRecord'), 'error');
-        throw new Error(t('home.failedSaveRecord'));
+        throw new Error(t('home.failedSaveRecord'), { cause: err });
       }
     },
     [pendingSave, user, editingRecordId, persistRecord, addToast, t],
@@ -137,8 +151,8 @@ export default function Home() {
       setEditTitle(result.record.title);
       setEditSecret(result.plaintext);
       setEditTags(result.record.tags ?? []);
-      setEditModalOpen(true);
-      setPasswordPromptOpen(false);
+      setModalKey((k) => k + 1);
+      setActiveModal('edit');
       return true;
     },
     [editingRecordId, decryptRecord],
@@ -246,9 +260,7 @@ export default function Home() {
                     prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
                   )
                 }
-                className={`${
-                  filterTags.includes(tag) ? 'tag-chip-active' : 'tag-chip hover:bg-cyan-500/15 hover:border-cyan-500/30'
-                } cursor-pointer text-[11px]`}
+                className={`${filterTags.includes(tag) ? 'tag-chip-active' : 'tag-chip hover:bg-cyan-500/15 hover:border-cyan-500/30' } cursor-pointer text-[11px]`}
               >
                 {tag}
               </button>
@@ -281,23 +293,25 @@ export default function Home() {
         onToast={addToast}
       />
 
-      {/* Modals */}
-      {editModalOpen && (
+      {/* Modals — only one at a time */}
+      {activeModal === 'edit' && (
         <EditRecordModal
+          key={`edit-${modalKey}`}
+          open={true}
+          onOpenChange={handleEditCancel}
           title={editTitle}
           secret={editSecret}
           tags={editTags}
           onSave={handleSaveRecord}
-          onCancel={() => {
-            setEditModalOpen(false);
-            setEditingRecordId(null);
-          }}
           mode={editingRecordId ? 'edit' : 'create'}
         />
       )}
 
-      {passwordPromptOpen && (
+      {activeModal === 'password' && (
         <MasterPasswordModal
+          key={`password-${modalKey}`}
+          open={true}
+          onOpenChange={handlePasswordCancel}
           title={
             passwordPurpose === 'save'
               ? t('home.confirmMasterPasswordSave')
@@ -308,11 +322,6 @@ export default function Home() {
               ? handlePasswordForSave
               : handlePasswordForEdit
           }
-          onCancel={() => {
-            setPasswordPromptOpen(false);
-            setPendingSave(null);
-            setEditingRecordId(null);
-          }}
         />
       )}
 

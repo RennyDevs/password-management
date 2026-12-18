@@ -1,23 +1,25 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFocusTrap } from '../hooks/useFocusTrap';
+import Dialog from './ui/Dialog';
 
 const MAX_ATTEMPTS = 5;
 const BASE_DELAY_MS = 1000;
 
 interface MasterPasswordModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   title: string;
   /** Return true on success, false if the password is wrong, or throw an Error for technical issues. */
   onSubmit: (password: string) => Promise<boolean>;
-  onCancel: () => void;
   /** Override the default "Verifying..." loading text. */
   customLoading?: string;
 }
 
 export default function MasterPasswordModal({
+  open,
+  onOpenChange,
   title,
   onSubmit,
-  onCancel,
   customLoading,
 }: MasterPasswordModalProps) {
   const { t } = useTranslation();
@@ -87,89 +89,83 @@ export default function MasterPasswordModal({
     }
   };
 
-  const focusTrapRef = useFocusTrap(true);
-  const titleId = 'master-password-modal-title';
+  // Al presionar Enter en el campo de contraseña se dispara el desbloqueo
+  // como si se hiciera clic en el botón "Desbloquear" (type="submit").
+  const handleInputKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation(); // evita que el RecordList capture el Enter y active otro onEdit
+        handleSubmit(e as unknown as React.FormEvent);
+      }
+    },
+    [handleSubmit],
+  );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in" role="presentation">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onCancel} />
-      <div
-        ref={focusTrapRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="relative w-full max-w-sm vault-card p-6 animate-scale-in"
-      >
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-700/50">
-          <h2 id={titleId} className="text-base font-semibold text-slate-100">{title}</h2>
-          <button
-            onClick={onCancel}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-colors"
-            aria-label="Close"
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      closeAriaLabel={t('masterPasswordModal.cancel')}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="mb-4">
+          <label htmlFor="master-password" className="block text-sm font-medium text-slate-300 mb-1.5">
+            {t('masterPasswordModal.masterPasswordLabel')}
+          </label>
+          <input
+            ref={inputRef}
+            id="master-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={handleInputKeyDown}
+            className="vault-input"
+            placeholder={t('masterPasswordModal.masterPasswordPlaceholder')}
+            autoFocus
             disabled={loading}
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+            data-testid="master-password-input"
+          />
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label htmlFor="master-password" className="block text-sm font-medium text-slate-300 mb-1.5">
-              {t('masterPasswordModal.masterPasswordLabel')}
-            </label>
-            <input
-              ref={inputRef}
-              id="master-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="vault-input"
-              placeholder={t('masterPasswordModal.masterPasswordPlaceholder')}
-              autoFocus
-              disabled={loading}
-            />
-          </div>
-
-          {error && (
-            <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300 animate-fade-in" role="alert">
-              <div className="flex items-start gap-2">
-                <svg className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                </svg>
-                <span>{error}</span>
-              </div>
+        {error && (
+          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300 animate-fade-in" role="alert">
+            <div className="flex items-start gap-2">
+              <svg className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+              <span>{error}</span>
             </div>
-          )}
-
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="btn-secondary text-xs"
-              disabled={loading}
-            >
-              {t('masterPasswordModal.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary"
-            >
-              {loading ? (
-                <>
-                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  {customLoading ?? t('masterPasswordModal.verifying')}
-                </>
-              ) : t('masterPasswordModal.unlock')}
-            </button>
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+
+        <div className="flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="btn-secondary text-xs"
+            disabled={loading}
+          >
+            {t('masterPasswordModal.cancel')}
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-primary"
+          >
+            {loading ? (
+              <>
+                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                {customLoading ?? t('masterPasswordModal.verifying')}
+              </>
+            ) : t('masterPasswordModal.unlock')}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

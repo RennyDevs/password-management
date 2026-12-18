@@ -49,7 +49,7 @@ export default function RecordList({ records, loading, onEdit, onDelete, onToast
       const currentId = (e.target as HTMLElement)?.closest('[data-record-item]')?.getAttribute('data-record-item');
       const currentIndex = currentId ? ids.indexOf(currentId) : -1;
 
-      let nextIndex = currentIndex;
+      let nextIndex: number;
 
       switch (e.key) {
         case 'ArrowDown':
@@ -97,6 +97,7 @@ export default function RecordList({ records, loading, onEdit, onDelete, onToast
   const renderItem = useCallback(
     (record: RecordListItem, index: number) => (
       <div
+        key={record.id}
         ref={(el) => setItemRef(record.id, el as HTMLElement | null)}
         data-record-item={record.id}
         role="option"

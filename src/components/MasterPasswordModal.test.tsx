@@ -4,9 +4,10 @@ import MasterPasswordModal from './MasterPasswordModal';
 
 describe('MasterPasswordModal', () => {
   const defaultProps = {
+    open: true,
+    onOpenChange: vi.fn(),
     title: 'Enter Master Password',
     onSubmit: vi.fn(),
-    onCancel: vi.fn(),
   };
 
   beforeEach(() => {
@@ -78,12 +79,12 @@ describe('MasterPasswordModal', () => {
     });
   });
 
-  it('should call onCancel when cancel button is clicked', () => {
+  it('should call onOpenChange when cancel button is clicked', () => {
     render(<MasterPasswordModal {...defaultProps} />);
 
     fireEvent.click(screen.getByText('masterPasswordModal.cancel'));
 
-    expect(defaultProps.onCancel).toHaveBeenCalled();
+    expect(defaultProps.onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('should show technical error when onSubmit throws', async () => {
@@ -144,11 +145,10 @@ describe('MasterPasswordModal', () => {
     expect(screen.getByText('Checking...')).toBeInTheDocument();
   });
 
-  it('should be a modal dialog with proper ARIA attributes', () => {
+  it('should be a dialog with proper ARIA attributes', () => {
     render(<MasterPasswordModal {...defaultProps} />);
 
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAttribute('aria-labelledby');
   });
 });

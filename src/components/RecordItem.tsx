@@ -39,6 +39,10 @@ export default function RecordItem({ record, onEdit, onDelete, onToast }: Record
     return true;
   };
 
+  const handlePasswordCancel = () => {
+    setShowPasswordModal(false);
+  };
+
   const handleCopySecret = async () => {
     if (decryptedSecret) {
       await copyToClipboard(decryptedSecret, 60000, (errMsg) => {
@@ -56,6 +60,9 @@ export default function RecordItem({ record, onEdit, onDelete, onToast }: Record
   };
   const handleConfirmDelete = () => {
     onDelete(record.id);
+    setShowDeleteConfirm(false);
+  };
+  const handleDeleteCancel = () => {
     setShowDeleteConfirm(false);
   };
 
@@ -197,19 +204,21 @@ export default function RecordItem({ record, onEdit, onDelete, onToast }: Record
 
       {showPasswordModal && (
         <MasterPasswordModal
+          open={showPasswordModal}
+          onOpenChange={handlePasswordCancel}
           title={t('recordItem.unlockTitle', { title: record.title })}
           onSubmit={handlePasswordSubmit}
-          onCancel={() => setShowPasswordModal(false)}
         />
       )}
 
       {showDeleteConfirm && (
         <ConfirmModal
+          open={showDeleteConfirm}
+          onOpenChange={handleDeleteCancel}
           title={t('recordItem.deleteConfirmTitle')}
           message={t('recordItem.deleteConfirmMessage', { title: record.title })}
           confirmLabel={t('recordItem.delete')}
           onConfirm={handleConfirmDelete}
-          onCancel={() => setShowDeleteConfirm(false)}
           destructive
         />
       )}

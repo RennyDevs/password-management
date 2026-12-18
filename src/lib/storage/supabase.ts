@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type { Record, RecordListItem } from '../../types/record';
+import { withRetry, isSupabaseRetryable } from '../utils/retry';
 
 let supabase: SupabaseClient | null = null;
 let initCalled = false;
@@ -30,11 +31,15 @@ export function getSupabaseClient(): SupabaseClient {
 }
 
 export async function fetchRecords(userId: string): Promise<RecordListItem[]> {
-  const { data, error } = await getSupabaseClient()
-    .from('records')
-    .select('id, title, tags, created_at, updated_at')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+  const { data, error } = await withRetry(
+    () =>
+      getSupabaseClient()
+        .from('records')
+        .select('id, title, tags, created_at, updated_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false }),
+    { shouldRetry: isSupabaseRetryable },
+  );
 
   if (error) throw error;
   return (data || []).map((r: { [key: string]: unknown }) => ({
@@ -47,11 +52,15 @@ export async function fetchRecords(userId: string): Promise<RecordListItem[]> {
 }
 
 export async function fetchFullRecord(recordId: string): Promise<Record | null> {
-  const { data, error } = await getSupabaseClient()
-    .from('records')
-    .select('*')
-    .eq('id', recordId)
-    .single();
+  const { data, error } = await withRetry(
+    () =>
+      getSupabaseClient()
+        .from('records')
+        .select('*')
+        .eq('id', recordId)
+        .single(),
+    { shouldRetry: isSupabaseRetryable },
+  );
 
   if (error) throw error;
   return data;
@@ -73,18 +82,26 @@ export async function upsertRecord(
     delete payload.created_at;
   }
 
-  const { error } = await getSupabaseClient()
-    .from('records')
-    .upsert(payload, { onConflict: 'id' });
+  const { error } = await withRetry(
+    () =>
+      getSupabaseClient()
+        .from('records')
+        .upsert(payload, { onConflict: 'id' }),
+    { shouldRetry: isSupabaseRetryable },
+  );
 
   if (error) throw error;
 }
 
 export async function deleteRecord(id: string): Promise<void> {
-  const { error } = await getSupabaseClient()
-    .from('records')
-    .delete()
-    .eq('id', id);
+  const { error } = await withRetry(
+    () =>
+      getSupabaseClient()
+        .from('records')
+        .delete()
+        .eq('id', id),
+    { shouldRetry: isSupabaseRetryable },
+  );
 
   if (error) throw error;
 }

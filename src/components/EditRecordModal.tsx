@@ -1,24 +1,26 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useId, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import MarkdownEditor from './MarkdownEditor';
 import PasswordGeneratorModal from './PasswordGeneratorModal';
-import { useFocusTrap } from '../hooks/useFocusTrap';
+import Dialog from './ui/Dialog';
 
 interface EditRecordModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   title: string;
   secret: string;
   tags?: string[];
   onSave: (title: string, secret: string, tags: string[]) => Promise<void>;
-  onCancel: () => void;
   mode: 'create' | 'edit';
 }
 
 export default function EditRecordModal({
+  open,
+  onOpenChange,
   title: initialTitle,
   secret: initialSecret,
   tags: initialTags = [],
   onSave,
-  onCancel,
   mode,
 }: EditRecordModalProps) {
   const { t } = useTranslation();
@@ -29,6 +31,7 @@ export default function EditRecordModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [showGenerator, setShowGenerator] = useState(false);
+  const titleId = useId();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,35 +84,15 @@ export default function EditRecordModal({
     setShowGenerator(false);
   };
 
-  const focusTrapRef = useFocusTrap(true);
-  const titleId = 'edit-record-modal-title';
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in" role="presentation">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onCancel} />
-      <div
-        ref={focusTrapRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="relative w-full max-w-lg vault-card p-6 max-h-[90vh] overflow-y-auto animate-scale-in"
+    <Fragment>
+      <Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={mode === 'create' ? t('editRecordModal.newRecord') : t('editRecordModal.editRecord')}
+        titleId={titleId}
+        closeAriaLabel="Cerrar"
       >
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-700/50">
-          <h2 id={titleId} className="text-base font-semibold text-slate-100">
-            {mode === 'create' ? t('editRecordModal.newRecord') : t('editRecordModal.editRecord')}
-          </h2>
-          <button
-            onClick={onCancel}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-colors"
-            aria-label="Close"
-            disabled={saving}
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
         <form onSubmit={handleSubmit}>
           {/* Title */}
           <div className="mb-4">
@@ -203,7 +186,7 @@ export default function EditRecordModal({
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-700/50">
             <button
               type="button"
-              onClick={onCancel}
+              onClick={() => onOpenChange(false)}
               className="btn-secondary text-xs"
               disabled={saving}
             >
@@ -226,14 +209,15 @@ export default function EditRecordModal({
             </button>
           </div>
         </form>
-      </div>
+      </Dialog>
 
       {showGenerator && (
         <PasswordGeneratorModal
+          open={true}
+          onOpenChange={() => setShowGenerator(false)}
           onSelect={handleGeneratedPassword}
-          onCancel={() => setShowGenerator(false)}
         />
       )}
-    </div>
+    </Fragment>
   );
 }

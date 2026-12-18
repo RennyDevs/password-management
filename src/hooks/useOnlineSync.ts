@@ -52,40 +52,58 @@ export function useOnlineSync(): UseOnlineSyncReturn {
     };
   }, []);
 
-  // ---- Flush pending ops when we come back online ----
+  // ---- Flush pending ops when we come back online (and retry while online) ----
   useEffect(() => {
     if (!isOnline) return;
 
     let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     async function flush() {
       if (flushingRef.current) return;
       flushingRef.current = true;
 
       const ops = await getPendingOps();
+      if (ops.length === 0) {
+        flushingRef.current = false;
+        setPendingCount(0);
+        return;
+      }
+
       for (const op of ops) {
         if (cancelled) break;
         try {
           if (op.type === 'upsert') {
             await upsertRecord(op.record);
           } else if (op.type === 'delete') {
-            await deleteRecord(op.id);
+            await deleteRecord(op.id as string);
           }
-          await removePendingOp(op.id);
+          await removePendingOp(op.id as unknown as number);
         } catch {
-          // Leave in queue — will retry next time we come online
-          break;
+          // Leave this op in the queue and continue with the next one so a
+          // single failing op doesn't poison the whole FIFO queue.
+          continue;
         }
       }
 
       flushingRef.current = false;
       if (!cancelled) {
-        setPendingCount(await pendingOpCount());
+        const remaining = await pendingOpCount();
+        setPendingCount(remaining);
+        // Retry after a short delay while there are still pending ops, so
+        // transient failures self-heal without toggling offline/online.
+        if (remaining > 0 && !cancelled) {
+          retryTimer = setTimeout(flush, 3000);
+        }
       }
     }
 
     flush();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      flushingRef.current = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [isOnline]);
 
   // ---- Enqueue mutation ----

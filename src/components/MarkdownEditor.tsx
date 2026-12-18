@@ -26,17 +26,20 @@ export default function MarkdownEditor({
   const resolvedPlaceholder = placeholder ?? t('markdownEditor.defaultPlaceholder');
   const [activeTab, setActiveTab] = useState<'edit' | 'preview' | 'split'>('split');
 
+  const isEdit = activeTab === 'edit' || activeTab === 'split';
+  const isPreview = activeTab === 'preview' || activeTab === 'split';
+
   return (
-    <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
+    <div className="border border-slate-600/50 rounded-lg overflow-hidden">
       {/* Toolbar */}
-      <div className="flex items-center gap-1 px-2 py-1.5 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+      <div className="flex items-center gap-1 px-2 py-1.5 bg-slate-800/50 border-b border-slate-600/50">
         <button
           type="button"
           onClick={() => setActiveTab('edit')}
-          className={`px-2.5 py-1 text-xs rounded ${
+          className={`px-2.5 py-1 text-xs rounded transition-all ${
             activeTab === 'edit'
-              ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 shadow-sm'
+              : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/50'
           }`}
         >
           {t('markdownEditor.edit')}
@@ -44,10 +47,10 @@ export default function MarkdownEditor({
         <button
           type="button"
           onClick={() => setActiveTab('preview')}
-          className={`px-2.5 py-1 text-xs rounded ${
+          className={`px-2.5 py-1 text-xs rounded transition-all ${
             activeTab === 'preview'
-              ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 shadow-sm'
+              : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/50'
           }`}
         >
           {t('markdownEditor.preview')}
@@ -55,25 +58,22 @@ export default function MarkdownEditor({
         <button
           type="button"
           onClick={() => setActiveTab('split')}
-          className={`px-2.5 py-1 text-xs rounded ${
+          className={`px-2.5 py-1 text-xs rounded transition-all ${
             activeTab === 'split'
-              ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 shadow-sm'
+              : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/50'
           }`}
         >
           {t('markdownEditor.split')}
         </button>
         <div className="flex-1" />
-        <span className="text-xs text-gray-400 dark:text-gray-500">{t('markdownEditor.markdown')}</span>
+        <span className="text-xs text-slate-500">{t('markdownEditor.markdown')}</span>
       </div>
 
       {/* Editor area */}
-      <div
-        className="flex"
-        style={{ minHeight }}
-      >
+      <div className="flex" style={{ minHeight }}>
         {/* Edit panel */}
-        {(activeTab === 'edit' || activeTab === 'split') && (
+        {isEdit && (
           <div className={`${activeTab === 'split' ? 'w-1/2 border-r border-slate-600/50' : 'w-full'}`}>
             <textarea
               id={id}
@@ -89,13 +89,11 @@ export default function MarkdownEditor({
         )}
 
         {/* Preview panel */}
-        {(activeTab === 'preview' || activeTab === 'split') && (
+        {isPreview && (
           <div
             role="region"
             aria-label={t('markdownEditor.preview')}
-            className={`${
-              activeTab === 'split' ? 'w-1/2' : 'w-full'
-            } px-3 py-2 overflow-auto prose prose-sm max-w-none prose-invert prose-headings:text-slate-100 prose-a:text-cyan-400 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:bg-slate-700 prose-code:text-slate-200 prose-code:text-xs prose-strong:text-slate-200 prose-pre:bg-slate-700`}
+            className={`${activeTab === 'split' ? 'w-1/2' : 'w-full'} px-3 py-2 overflow-auto prose prose-sm max-w-none prose-invert prose-headings:text-slate-100 prose-a:text-cyan-400 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:bg-slate-700 prose-code:text-slate-200 prose-code:text-xs prose-strong:text-slate-200 prose-pre:bg-slate-700`}
             style={{ minHeight }}
           >
             {value ? (
